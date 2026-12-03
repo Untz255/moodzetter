@@ -73,3 +73,4 @@ function getMusicRecommendations(mood) {
     };
 }
 
+export { getMusicRecommendations };
