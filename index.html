@@ -1,1 +1,173 @@
-// Zoe will write
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MoodZetter</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- =========================
+         HEADER
+    ========================== -->
+    <header class="header">
+
+        <div class="logo">
+            <span class="sparkle">✦</span>
+            MoodZetter
+        </div>
+
+        <div class="header-line"></div>
+
+        <p class="header-tagline">
+            Set your mood. Set your aesthetic.
+        </p>
+
+    </header>
+
+
+    <!-- =========================
+         MAIN CONTENT
+    ========================== -->
+    <main>
+
+        <!-- Welcome Section -->
+        <section class="welcome-section">
+
+            <div class="decorative-line"></div>
+
+            <h1>
+                <span class="sparkle">✦</span>
+                Welcome to <em>MoodZetter</em>!
+                <span class="sparkle">✦</span>
+            </h1>
+
+            <div class="decorative-line"></div>
+
+            <p class="introduction">
+                Select a mood below to generate a personalized aesthetic
+                mood board, complete with colors, fonts, images, and music
+                recommendations.
+            </p>
+
+        </section>
+
+
+        <!-- =========================
+             MOOD SELECTION
+        ========================== -->
+        <section class="mood-selection">
+
+            <button class="mood-card" data-mood="happy">
+                <div class="mood-icon">☀</div>
+                <h2>Happy</h2>
+            </button>
+
+            <button class="mood-card" data-mood="sad">
+                <div class="mood-icon">☂</div>
+                <h2>Sad</h2>
+            </button>
+
+            <button class="mood-card" data-mood="calm">
+                <div class="mood-icon">◒</div>
+                <h2>Calm</h2>
+            </button>
+
+            <button class="mood-card" data-mood="energetic">
+                <div class="mood-icon">ϟ</div>
+                <h2>Energetic</h2>
+            </button>
+
+        </section>
+
+
+        <!-- =========================
+             MOOD BOARD
+        ========================== -->
+        <section class="board-container">
+
+            <div class="board-content">
+
+                <div class="board-title">
+                    <h2>Your Mood Board</h2>
+                    <div class="board-line"></div>
+                </div>
+
+                <div id="mood-board" class="mood-board">
+
+                    <p class="placeholder">
+                        Choose a mood above to see your personalized board!
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- Music Section -->
+            <aside class="music-section">
+
+                <h2>
+                    ♫
+                    Music Recommendation
+                </h2>
+
+                <div id="music-content">
+
+                    <p>
+                        Your mood's perfect playlist
+                        will appear here!
+                    </p>
+
+                    <div class="music-play-button">
+                        ▶
+                    </div>
+
+                </div>
+
+            </aside>
+
+        </section>
+
+
+        <!-- =========================
+             ACTION BUTTONS
+        ========================== -->
+        <section class="actions">
+
+            <button id="regenerate-button" class="action-button primary">
+                ↻
+                <span>Regenerate</span>
+            </button>
+
+            <button id="save-button" class="action-button">
+                ♧
+                <span>Save</span>
+            </button>
+
+            <button id="download-button" class="action-button">
+                ↓
+                <span>Download</span>
+            </button>
+
+        </section>
+
+    </main>
+
+
+    <!-- =========================
+         FOOTER
+    ========================== -->
+    <footer>
+        <p>© 2026 MoodZetter • Group 6</p>
+    </footer>
+
+
+    <script src="script.js"></script>
+
+</body>
+</html>
