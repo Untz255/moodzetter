@@ -55,7 +55,7 @@ function readableTextColor(hex) {
 function buildColors(board){
     return board.colors.map(color => 
         `<div style="flex:1; padding:22px 4px 4px; font-size:11px; text-align:center;
-                    background:${color}; color:${getReadableTextColor(color)}">
+                    background:${color}; color:${readableTextColor(color)}">
       ${color}
     </div>`).join("");
 }
@@ -66,7 +66,7 @@ function buildImages(board){
         return `
         <div style="flex:1; min-height:70px; border-radius:8px; display:flex; align-items:flex-end;
                     padding:6px; font-size:12px;
-                    background:${tileColor}; color:${getReadableTextColor(color)}">
+                    background:${tileColor}; color:${readableTextColor(color)}">
         ${keyword}
         </div>`;
     }).join("");
