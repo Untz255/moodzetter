@@ -1,4 +1,6 @@
-function getMoodData(selectedMood, excludeIndex = -1) {
+import { moodPresets } from "../data/aesthetics.js";
+
+export function getMoodData(selectedMood, excludeIndex = -1) {
   if (!selectedMood || typeof selectedMood !== "string") {
     return null;
   }
@@ -23,6 +25,6 @@ function getMoodData(selectedMood, excludeIndex = -1) {
   };
 }
 
-function getAllMoods() {
+export function getAllMoods() {
   return Object.keys(moodPresets);
 }
