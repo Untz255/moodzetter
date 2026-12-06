@@ -1,95 +1,77 @@
-import { STATUS_CODES } from "http";
+import { getMoodData } from "./mood.js";
 
-const fs = require("fs");
-const path = require("path");
+const STORAGE_KEY = "moodzetter:savedBoards";
 
-//File where save mood boards will be stored
-const STORAGE_FILE = path.join(__dirname, "savedBoards.json");
-
-//Placeholder mood board data for testing
-let moodBoards = [
-    {
-        id: 1,
-        name: "mood Vibes",
-        theme: "mood"
-        version: 1,
-    },
-]
-
-//Load previously saved boards from STORAGE_FILE
-function loadSavedBoards(){
-    if (fs.existsSync(STORAGE_FILE)) {
-        const data = fs.readFileSync(STORAGE_FILE, "utf8");
-        return JSON.parse(data);
+// Load: retrieves saved mood boards
+export function loadSavedBoards() {
+    try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        const parsed = data ? JSON.parse(data) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (err) {
+        console.error("Could not load saved boards:", err);
+        return [];
     }
-
-    return [];
 }
 
-//SAVE: Saves the current favorite mood board
-function saveFavoriteBoard(board){
-    if (!board) {
-        console.log("No mood board selected to save.");
+// Save: saves a mood board
+export function saveFavoriteBoard(board) {
+    if (!board || !board.mood || board.presetIndex === undefined) {
+        console.log("Invalid mood board.");
         return false;
     }
 
-    //Get existing saged boards
     const savedBoards = loadSavedBoards();
 
-    //Save a copy of the current board
     const boardToSave = {
-        ...board,
-        savedAt: new Date().toISOString()
+        id: makeId(),
+        savedAt: new Date().toISOString(),
+        mood: board.mood,
+        presetIndex: board.presetIndex,
+        song: board.song || null
     };
 
-    //Add or update the saved board
-    const existingIndex = savedBoards.findIndex(
-        saved => saved.id === board.id
-    );
-
-    if (existingIndex !== -1) {
-        savedBoards[existingIndex] = boardToSave;
-    } else {
+    try {
         savedBoards.push(boardToSave);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedBoards));
+        console.log("Mood board successfully saved!");
+        return true;
+    } catch (err) {
+        console.error("Could not save board:", err);
+        return false;
     }
-
-    //Write saved boards to the JSON file
-    fs.writeFileSync(
-        STORAGE_FILE,
-        JSON.stringify(savedBoards, null, 2)
-    );
-
-    console.log(`${board.name}" was successfully saved!"`);
-    return true;
 }
 
-//REGENERATE: Creates another version of the selected mood board
-function regenerateBoard(boardID){
-    //Find the selected mood board
-    const selectedBoard = moodBoards.find(
-        board => board.id === boardId
-    );
+// Regenerate: returns a new board for the same mood, with a different preset.
+// Does not save it, call saveFavoriteBoard() if the user chooses to keep it.
+export function regenerateBoard(boardId) {
+    const selectedBoard = loadSavedBoards().find(b => b.id === boardId);
 
-    if (!selectedBoard){
+    if (!selectedBoard) {
         console.log("Mood board not found.");
         return null;
     }
 
-    //Create a new version without changing the original board
-    const newBoard = {
-        ...selectedBoard,
-        version: selectedBoard.version + 1
-    };
+    return getMoodData(selectedBoard.mood, selectedBoard.presetIndex);
+}
 
-    //Update the selected board with the new version
-    const boardIndex = moodBoards.findIndex(
-        board => board.id === boardId
-    );
+// Delete: removes saved board by id
+export function deleteBoard(boardId) {
+    const remaining = loadSavedBoards().filter(b => b.id !== boardId);
 
-    moodBoards[boardIndex] = newBoard;
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(remaining));
+        return true;
+    } catch (err) {
+        console.error("Could not delete board:", err);
+        return false;
+    }
+}
 
-    console.log(`${newBoard.name}" regenerated!`);
-    console.log("New version:", newBoard);
-
-    return newBoard;
+function makeId() {
+    if (typeof crypto !== "undefined" && crypto.randomUUID) {
+        return crypto.randomUUID();
+    }
+    return Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
 }
