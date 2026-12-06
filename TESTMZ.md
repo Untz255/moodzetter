@@ -2,6 +2,8 @@ MoodZetter Testing
 
 1. Testing Strategy
 
+______________________________
+
 1.1 Overall Strategy
 
 MoodZetter will be tested with unit, integration, system, and regression testing. Testing happens throughout development, not only at the end.
@@ -11,21 +13,31 @@ MoodZetter will be tested with unit, integration, system, and regression testing
 - **System testing:** the group tests the complete application from the user's perspective, following the full flow from selecting a mood to using the generated board.
 - **Regression testing:** after changes are made, previously working features are tested again to make sure nothing broke.
 
+______________________________
+
 1.2 Test Selection
 
 Testing is mostly checking whether the app gives the expected result from a user's actions, using all four moods and a few unexpected actions. Some geneal testing is used during development to check individual functions and logic for bugs but every major feature has at least one test case.
+
+______________________________
 
 1.3 Adequacy Criterion
 
 Test cases are sufficient when every major user-facing feature has at least one passing test and previously working features still pass after major changes.
 
+______________________________
+
 1.4 Bug Tracking
 
 Bugs are tracked as GitHub issues. Each issue describes what happened, the steps to reproduce it, and the expected behavior. After fixing it, the feature is tested again for quality assurance. Commits help identify which change caused a problem during the workflow of the group.
 
+______________________________
+
 1.5 Technology and Tools
 
 GitHub, Visual Studio Code, and manual testing in a web browser. If automated testing is added for later more advanced versions, a framework suited to the project's language will be used.
+
+______________________________
 
 2. Test Cases and Test Results
 
