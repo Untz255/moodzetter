@@ -16,7 +16,16 @@ export function loadSavedBoards() {
 
 // Save: saves a mood board
 export function saveFavoriteBoard(board) {
-    if (!board || !board.mood || board.presetIndex === undefined) {
+    if (
+        !board ||
+        !board.mood ||
+        board.presetIndex === undefined ||
+        !board.aesthetic ||
+        !board.colors ||
+        !board.fonts ||
+        !board.description ||
+        !board.imageKeywords
+    ) {
         console.log("Invalid mood board.");
         return false;
     }
@@ -24,18 +33,22 @@ export function saveFavoriteBoard(board) {
     const savedBoards = loadSavedBoards();
 
     const boardToSave = {
+        ...board,
         id: makeId(),
-        savedAt: new Date().toISOString(),
-        mood: board.mood,
-        presetIndex: board.presetIndex,
-        song: board.song || null
+        savedAt: new Date().toISOString()
     };
 
     try {
         savedBoards.push(boardToSave);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedBoards));
+
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(savedBoards)
+        );
+
         console.log("Mood board successfully saved!");
         return true;
+
     } catch (err) {
         console.error("Could not save board:", err);
         return false;
