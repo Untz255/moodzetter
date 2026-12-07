@@ -1,6 +1,10 @@
 import { getMoodData } from "./mood.js";
 import { getMusicRecommendations } from "./music.js";
-import { saveFavoriteBoard } from "./storage.js";
+import {
+    saveFavoriteBoard,
+    loadSavedBoards,
+    deleteBoard
+} from "./storage.js";
 import { downloadBoard } from "./download.js";
 
 let currentMood = null;
@@ -20,35 +24,45 @@ function generateBoard(mood, excludeIndex = -1) {
 ======================== */
 
 // Font-------/
-function getFont(fontStack){
+
+function getFont(fontStack) {
     return fontStack.split(",")[0].replace(/['"]/g, "").trim();
 }
 
-function loadFont(fontStack){
+function loadFont(fontStack) {
     const family = getFont(fontStack);
-    if(fontFamilies.has(family)) return;
+
+    if (fontFamilies.has(family)) return;
+
     fontFamilies.add(family);
+
     const link = document.createElement("link");
+
     link.href = `https://fonts.googleapis.com/css2?family=${family.replace(/ /g, "+")}&display=swap`;
     link.rel = "stylesheet";
+
     document.head.appendChild(link);
 }
 
 // Images and Colors-------/
+
 function readableTextColor(hex) {
     const r = parseInt(hex.slice(1, 3), 16);
     const g = parseInt(hex.slice(3, 5), 16);
     const b = parseInt(hex.slice(5, 7), 16);
+
     const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+
     return brightness > 150 ? "#1b1b1b" : "#ffffff";
 }
 
-function buildColors(board){
-    return board.colors.map(color => 
+function buildColors(board) {
+    return board.colors.map(color =>
         `<div style="flex:1; padding:22px 4px 4px; font-size:11px; text-align:center;
                     background:${color}; color:${readableTextColor(color)}">
-      ${color}
-    </div>`).join("");
+            ${color}
+        </div>`
+    ).join("");
 }
 
 function buildImages(board) {
@@ -74,15 +88,21 @@ function buildImages(board) {
 }
 
 // Board-------/
-function renderBoard(board){
+
+function renderBoard(board) {
     const boardPiece = document.getElementById("mood-board");
-    if(!boardPiece){
+
+    if (!boardPiece) {
         console.error("renderBoard: No element with id 'mood-board' found.");
         return;
     }
 
-    if(!board){
-        boardPiece.innerHTML = "<p>Get into your mood! Choose a mood above to get your personalized moodboard.</p>";
+    if (!board) {
+        boardPiece.innerHTML = `
+            <p class="placeholder">
+                Choose a mood above to see your personalized board!
+            </p>
+        `;
         return;
     }
 
@@ -148,7 +168,6 @@ function renderMusic(mood) {
 
     const { description, song } = recommendation;
 
-    // Attach the recommendation to the current board
     currentBoard.musicDescription = description;
     currentBoard.song = song;
 
@@ -167,6 +186,37 @@ function renderMusic(mood) {
             rel="noopener noreferrer"
             style="text-decoration: none"
             aria-label="Open ${song.title} on Spotify"
+        >▶</a>
+    `;
+}
+
+// Restore the music saved with a board.
+
+function renderSavedMusic(board) {
+    const musicPiece = document.getElementById("music-content");
+
+    if (!musicPiece) return;
+
+    if (!board.song) {
+        renderMusic(board.mood);
+        return;
+    }
+
+    musicPiece.innerHTML = `
+        <p>${board.musicDescription || "Your mood's perfect playlist."}</p>
+
+        <p style="margin-top: 20px">
+            <strong>${board.song.title}</strong><br>
+            ${board.song.artist}
+        </p>
+
+        <a
+            class="music-play-button"
+            href="${board.song.link}"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="text-decoration: none"
+            aria-label="Open ${board.song.title} on Spotify"
         >▶</a>
     `;
 }
@@ -199,6 +249,139 @@ function pickMood(mood, isDuplicate) {
     highlightMoodPage(mood);
 }
 
+/* =====================
+   SAVED MOOD BOARDS
+======================== */
+
+// Prevent saved text from being interpreted as HTML.
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+// Display all saved boards.
+
+function renderSavedBoards() {
+    const savedContainer = document.getElementById("saved-boards");
+
+    if (!savedContainer) {
+        console.error("Saved boards container not found.");
+        return;
+    }
+
+    const savedBoards = loadSavedBoards();
+
+    if (savedBoards.length === 0) {
+        savedContainer.innerHTML = `
+            <p class="saved-placeholder">
+                Your saved mood boards will appear here!
+            </p>
+        `;
+        return;
+    }
+
+    savedContainer.innerHTML = savedBoards.map(board => {
+        const savedDate = board.savedAt
+            ? new Date(board.savedAt).toLocaleDateString()
+            : "Date unavailable";
+
+        return `
+            <div class="saved-board-card">
+
+                <h3>${escapeHTML(board.aesthetic)}</h3>
+
+                <p>${escapeHTML(board.description)}</p>
+
+                <p>
+                    <strong>Mood:</strong>
+                    ${escapeHTML(board.mood)}
+                </p>
+
+                <p>
+                    <strong>Saved:</strong>
+                    ${escapeHTML(savedDate)}
+                </p>
+
+                <div class="saved-board-actions">
+
+                    <button
+                        type="button"
+                        data-action="open"
+                        data-board-id="${escapeHTML(board.id)}"
+                    >
+                        Open
+                    </button>
+
+                    <button
+                        type="button"
+                        data-action="delete"
+                        data-board-id="${escapeHTML(board.id)}"
+                    >
+                        Delete
+                    </button>
+
+                </div>
+
+            </div>
+        `;
+    }).join("");
+}
+
+// Open or delete a saved board.
+
+const savedContainer = document.getElementById("saved-boards");
+
+if (savedContainer) {
+    savedContainer.addEventListener("click", event => {
+        const button = event.target.closest("button[data-action]");
+
+        if (!button) return;
+
+        const boardId = button.dataset.boardId;
+        const action = button.dataset.action;
+
+        const savedBoard = loadSavedBoards().find(
+            board => board.id === boardId
+        );
+
+        if (!savedBoard) {
+            console.warn("Saved mood board not found.");
+            renderSavedBoards();
+            return;
+        }
+
+        // OPEN SAVED BOARD
+
+        if (action === "open") {
+            currentBoard = savedBoard;
+            currentMood = savedBoard.mood;
+
+            renderBoard(currentBoard);
+            renderSavedMusic(currentBoard);
+            highlightMoodPage(currentMood);
+
+            return;
+        }
+
+        // DELETE SAVED BOARD
+
+        if (action === "delete") {
+            const deleted = deleteBoard(boardId);
+
+            if (deleted) {
+                console.log("Mood board successfully deleted!");
+                renderSavedBoards();
+            }
+        }
+    });
+}
+
 /* =========
    BUTTONS
 ============ */
@@ -214,11 +397,15 @@ function addActionButton(buttonId, action) {
     button.addEventListener("click", action);
 }
 
+// MOOD SELECTION
+
 document.querySelectorAll(".mood-card").forEach(card => {
     card.addEventListener("click", () => {
         pickMood(card.dataset.mood, false);
     });
 });
+
+// REGENERATE BUTTON
 
 addActionButton("regenerate-button", () => {
     if (!currentMood || !currentBoard) {
@@ -229,7 +416,8 @@ addActionButton("regenerate-button", () => {
     pickMood(currentMood, true);
 });
 
-/* SAVE BUTTON */
+// SAVE BUTTON
+
 addActionButton("save-button", () => {
     if (!currentBoard) {
         console.warn("Generate a mood board before saving.");
@@ -240,10 +428,12 @@ addActionButton("save-button", () => {
 
     if (saved) {
         console.log("Mood board saved successfully!");
+        renderSavedBoards();
     }
 });
 
-/* DOWNLOAD BUTTON */
+// DOWNLOAD BUTTON
+
 addActionButton("download-button", async () => {
     if (!currentBoard) {
         console.warn("Generate a mood board before downloading.");
@@ -257,3 +447,9 @@ addActionButton("download-button", async () => {
         console.log("Mood board downloaded successfully!");
     }
 });
+
+/* =====================
+   INITIALIZE SAVED BOARDS
+======================== */
+
+renderSavedBoards();
