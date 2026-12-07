@@ -1,3 +1,8 @@
+import { getMoodData } from "./mood.js";
+import { getMusicRecommendations } from "./music.js";
+import { saveFavoriteBoard } from "./storage.js";
+import { downloadBoard } from "./download.js";
+
 let currentMood = null;
 let currentBoard = null;
 const fontFamilies = new Set();
@@ -6,22 +11,8 @@ const fontFamilies = new Set();
    GENERATING BOARD
 ======================= */
 
-function makeBoard(mood, preset){
-    const slug = preset.aesthetic.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    return {
-        id: `${moodName}-${slug}`,
-        mood: mood,
-        ...preset
-    };
-}
-
-function generateBoard(mood, duplicates){
-    const allPresets = moodPresets[mood];
-    const otherPresets = allPresets.filter(preset => preset.aesthetic !== duplicates);
-    const options = otherPresets.length > 0 ? otherPresets : allPresets;
-
-    const randomIndex = Math.floor(Math.random() * options.length);
-    return makeBoard(mood, options[randomIndex]);
+function generateBoard(mood, excludeIndex = -1) {
+    return getMoodData(mood, excludeIndex);
 }
 
 /* =====================
@@ -39,7 +30,7 @@ function loadFont(fontStack){
     fontFamilies.add(family);
     const link = document.createElement("link");
     link.href = `https://fonts.googleapis.com/css2?family=${family.replace(/ /g, "+")}&display=swap`;
-    like.rel = "stylesheet";
+    link.rel = "stylesheet";
     document.head.appendChild(link);
 }
 
@@ -60,15 +51,25 @@ function buildColors(board){
     </div>`).join("");
 }
 
-function buildImages(board){
-    return board.images.map((keyword, index) => {
+function buildImages(board) {
+    return board.imageKeywords.map((keyword, index) => {
         const color = board.colors[index % board.colors.length];
+
         return `
-        <div style="flex:1; min-height:70px; border-radius:8px; display:flex; align-items:flex-end;
-                    padding:6px; font-size:12px;
-                    background:${tileColor}; color:${readableTextColor(color)}">
-        ${keyword}
-        </div>`;
+            <div style="
+                flex: 1;
+                min-height: 70px;
+                border-radius: 8px;
+                display: flex;
+                align-items: flex-end;
+                padding: 6px;
+                font-size: 12px;
+                background: ${color};
+                color: ${readableTextColor(color)};
+            ">
+                ${keyword}
+            </div>
+        `;
     }).join("");
 }
 
@@ -126,30 +127,53 @@ function renderBoard(board){
     </div>`;
 }
 
-function renderMusic(mood){
-    const musicPiece = document.getElementById("mood-music");
-    if(!musicPiece){
-        console.error("renderMusic: No element with id 'mood-music' found.");
+/* ====================
+   DISPLAYING MUSIC
+======================= */
+
+function renderMusic(mood) {
+    const musicPiece = document.getElementById("music-content");
+
+    if (!musicPiece) {
+        console.error("renderMusic: No element with id 'music-content' found.");
         return;
     }
 
-    const recommendation = getMusicRecommendation(mood);
-    if(!recommendation){
+    const recommendation = getMusicRecommendations(mood);
+
+    if (!recommendation) {
         musicPiece.innerHTML = "<p>No music recommendation for this mood.</p>";
         return;
     }
 
-    const{description, song} = recommendation;
+    const { description, song } = recommendation;
+
+    // Attach the recommendation to the current board
+    currentBoard.musicDescription = description;
+    currentBoard.song = song;
+
     musicPiece.innerHTML = `
-    <p>${description}</p>
-    <p style="margin-top:20px"><strong>${song.title}</strong><br>${song.artist}</p>
-    <a class="music-play-button" href="${song.link}" target="_blank" rel="noopener noreferrer"
-       style="text-decoration:none" aria-label="Open ${song.title} on Spotify">▶</a>`;
+        <p>${description}</p>
+
+        <p style="margin-top: 20px">
+            <strong>${song.title}</strong><br>
+            ${song.artist}
+        </p>
+
+        <a
+            class="music-play-button"
+            href="${song.link}"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="text-decoration: none"
+            aria-label="Open ${song.title} on Spotify"
+        >▶</a>
+    `;
 }
 
-function highlightMoodPage(mood){
-    document.querySelectorAll(".mood-page").forEach(page => {
-        page.classList.toggle("selected", page.CDATA_SECTION_NODE.mood === mood);
+function highlightMoodPage(mood) {
+    document.querySelectorAll(".mood-card").forEach(card => {
+        card.classList.toggle("selected", card.dataset.mood === mood);
     });
 }
 
@@ -157,10 +181,18 @@ function highlightMoodPage(mood){
    SELECTING MOOD
 ===================== */
 
-function pickMood(mood, isDuplicate){
-    const duplicates = isDuplicate && currentBoard ? currentBoard.aesthetic : null;
+function pickMood(mood, isDuplicate) {
+    const previousIndex = isDuplicate && currentBoard
+        ? currentBoard.presetIndex
+        : -1;
+
     currentMood = mood;
-    currentBoard = generateBoard(mood, duplicates);
+    currentBoard = generateBoard(mood, previousIndex);
+
+    if (!currentBoard) {
+        console.error("Could not generate mood board.");
+        return;
+    }
 
     renderBoard(currentBoard);
     renderMusic(mood);
@@ -171,36 +203,57 @@ function pickMood(mood, isDuplicate){
    BUTTONS
 ============ */
 
-function addActionButton(buttonId, action){
+function addActionButton(buttonId, action) {
     const button = document.getElementById(buttonId);
-    if(!button){
+
+    if (!button) {
         console.error(`addActionButton: No button with id '${buttonId}' found.`);
         return;
     }
 
-    button.addEventListener("click", action());
+    button.addEventListener("click", action);
 }
 
-document.querySelectorAll(".mood-page").forEach(page => {
-    page.addEventListener("click", () => pickMood(page.dataset.mood, false));
+document.querySelectorAll(".mood-card").forEach(card => {
+    card.addEventListener("click", () => {
+        pickMood(card.dataset.mood, false);
+    });
 });
 
 addActionButton("regenerate-button", () => {
+    if (!currentMood || !currentBoard) {
+        console.warn("Choose a mood before regenerating.");
+        return;
+    }
+
     pickMood(currentMood, true);
 });
 
+/* SAVE BUTTON */
 addActionButton("save-button", () => {
-  if (typeof saveFavoriteBoard !== "function") {
-    console.error("saveFavoriteBoard() not found.");
-    return;
-  }
-  saveFavoriteBoard(currentBoard);
+    if (!currentBoard) {
+        console.warn("Generate a mood board before saving.");
+        return;
+    }
+
+    const saved = saveFavoriteBoard(currentBoard);
+
+    if (saved) {
+        console.log("Mood board saved successfully!");
+    }
 });
 
-addActionButton("download-button", () => {
-  if (typeof downloadBoard !== "function") {
-    console.error("downloadBoard() not found.");
-    return;
-  }
-  downloadBoard(document.getElementById("mood-board"));
+/* DOWNLOAD BUTTON */
+addActionButton("download-button", async () => {
+    if (!currentBoard) {
+        console.warn("Generate a mood board before downloading.");
+        return;
+    }
+
+    const boardElement = document.getElementById("mood-board");
+    const downloaded = await downloadBoard(boardElement);
+
+    if (downloaded) {
+        console.log("Mood board downloaded successfully!");
+    }
 });
